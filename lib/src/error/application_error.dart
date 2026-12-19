@@ -1,36 +1,64 @@
+/// Immutable representation of an internal or external application error.
+///
+/// Equality is strictly symmetric across subclasses (`runtimeType` must match):
+/// - When [errorCode] is non-null, two errors are equal if they share the same
+///   `runtimeType`, [externalSource], and [errorCode].
+/// - When [errorCode] is `null`, two errors are equal if they share the same
+///   `runtimeType`, `errorCode == null`, [externalSource], and
+///   [originalErrorMessage].
 class ApplicationError {
-  ApplicationError(this.originalErrorMessage,
-      {this.errorCode, this.stackTrace, this.externalSource});
+  /// Creates an [ApplicationError].
+  const ApplicationError(
+    this.originalErrorMessage, {
+    this.errorCode,
+    this.stackTrace,
+    this.externalSource,
+  });
 
-  /// The original Error Message represents the error message in the default
-  /// language, if internal, or the one coming from the external source
-  /// like when an external service or driver is called
+  /// The original error message in the default language (for internal errors)
+  /// or the message returned by an external service or driver.
   final String originalErrorMessage;
 
-  /// The error code is an identifier for the message
-  /// Theoretically, if internal the error code should be unique for each
-  /// error message, if external it should also be unique per external source
+  /// Identifier for the error message.
+  ///
+  /// For internal errors this should be unique per error message; for external
+  /// errors it should be unique per [externalSource].
   final String? errorCode;
 
-  /// The stackTrace, if available
+  /// The [StackTrace] associated with this error, if available.
   final StackTrace? stackTrace;
 
-  /// It is an identifier for the source of the error message )external driver,
-  /// etc. Each pair of ExternalSource-Error code must be unique.
+  /// Identifier for the source of the error (for example an external driver).
+  ///
+  /// Each ([externalSource], [errorCode]) pair should be unique.
   final String? externalSource;
 
+  /// Returns `true` when this error originated internally
+  /// ([externalSource] is `null`).
   bool get internalError => externalSource == null;
 
   @override
-  bool operator ==(other) =>
-      other is ApplicationError &&
-      (errorCode == null
-          ? originalErrorMessage == other.originalErrorMessage
-          : externalSource == other.externalSource &&
-              errorCode == other.errorCode);
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! ApplicationError || runtimeType != other.runtimeType) {
+      return false;
+    }
+    if (errorCode == null) {
+      return other.errorCode == null &&
+          externalSource == other.externalSource &&
+          originalErrorMessage == other.originalErrorMessage;
+    }
+    return externalSource == other.externalSource &&
+        errorCode == other.errorCode;
+  }
 
   @override
   int get hashCode => errorCode == null
-      ? originalErrorMessage.hashCode
-      : Object.hash(errorCode, externalSource);
+      ? Object.hash(runtimeType, externalSource, originalErrorMessage)
+      : Object.hash(runtimeType, externalSource, errorCode);
+
+  @override
+  String toString() =>
+      '$runtimeType(code: $errorCode, source: $externalSource, '
+      'message: $originalErrorMessage)';
 }

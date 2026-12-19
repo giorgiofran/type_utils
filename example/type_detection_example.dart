@@ -5,9 +5,9 @@ class SubDateTime extends DateTime {
 }
 
 void main() {
-  var instance = SubDateTime(2020);
+  final instance = SubDateTime(2020);
   print(rockBottomType(instance)); // SubDateTime
-  DateTime instance1 = SubDateTime(2020);
+  final DateTime instance1 = SubDateTime(2020);
   print(rockBottomType(instance1)); // DateTime
   print(instanceType(instance1)); // SubDateTime
 }

@@ -1,14 +1,13 @@
-/// This method allows the definition of literal types
-/// with generics (at present Dart does not allow this)
-/// and the detection of an object "rock-bottom" type;
-/// For example, Maps are by default represented by an instance
-/// of the class "_InternalLinkedHashMap", but this
-/// method will return the defined (or inferred type) Map.
-/// You can call it specifying the type (rockBottomType<Map>()),
-/// or passing the instance (rockBottomType({}))
-Type rockBottomType<T>([T? object]) {
-  if (object is Type) {
-    return object;
-  }
-  return T;
-}
+/// Returns a [Type] representing the static (or inferred) type [T], or
+/// [object] itself when a [Type] literal is passed directly.
+///
+/// This allows capturing generic type literals (for example
+/// `rockBottomType<Map<String, dynamic>>()`) and resolving the static type of
+/// an instance without leaking internal implementation classes such as `_Map`.
+///
+/// For example:
+/// - `rockBottomType<Map>()` returns `Map<dynamic, dynamic>`.
+/// - `rockBottomType({})` returns `Map<dynamic, dynamic>`.
+/// - Given `DateTime d = SubDateTime(2020);`, `rockBottomType(d)` returns
+///   `DateTime`, whereas `instanceType(d)` returns `SubDateTime`.
+Type rockBottomType<T>([T? object]) => object is Type ? object : T;

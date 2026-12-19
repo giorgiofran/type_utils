@@ -1,5 +1,5 @@
 name: type_utils
-version: 0.2.2
+version: 0.3.0
 
 description: Utilities for managing type and base utility classes.
 
@@ -9,10 +9,7 @@ funding:
   - https://www.paypal.com/donate?hosted_button_id=YRUNF9YWKX2NW
 
 environment:
-  sdk: '>=3.5.0 <4.0.0'
-
-#dependencies:
-  # path: ^1.8.0
+  sdk: '>=3.14.0 <4.0.0'
 
 dev_dependencies:
   lints: ^6.1.0

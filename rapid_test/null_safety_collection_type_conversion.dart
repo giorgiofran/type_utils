@@ -1,20 +1,18 @@
 import 'package:type_utils/type_detection.dart';
 
 void main() {
-  var t1 = <dynamic>['abacab'];
+  final t1 = <dynamic>['abacab'];
   print('t1 - base = ${rockBottomType(t1)}');
   print('t1 - runTime = ${instanceType(t1)}');
-  var ts = <String>[for (var el in t1) el as String];
-  var ts2 = <String?>[...t1];
-  //var ts3 = <String?>[]..addAll(t1);
+  final ts = <String>[for (final el in t1) el as String];
+  final ts2 = <String?>[for (final el in t1) el as String?];
 
   print('ts - base = ${rockBottomType(ts)}');
   print('ts - runTime = ${instanceType(ts)}');
-  //print(ts3);
   print(ts2);
 
-  var ty1 = String;
-  var ty2 = rockBottomType<String?>();
+  final ty1 = String;
+  final ty2 = rockBottomType<String?>();
 
   print('$ty1 $ty2');
 }

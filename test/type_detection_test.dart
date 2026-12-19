@@ -9,37 +9,52 @@ void main() {
   group('RockBottom Literal', () {
     test('Plain type', () {
       expect(rockBottomType<String>(), String);
-      expect(rockBottomType<List>(), List);
-      expect(rockBottomType<Map>(), Map);
+      expect(rockBottomType<List<dynamic>>(), List);
+      expect(rockBottomType<Map<dynamic, dynamic>>(), Map);
     });
     test('Type with generics', () {
       expect('${rockBottomType<List<String>>()}', 'List<String>');
       expect(
-          '${rockBottomType<Map<String, dynamic>>()}', 'Map<String, dynamic>');
-      expect('${rockBottomType<Map>()}', 'Map<dynamic, dynamic>');
+        '${rockBottomType<Map<String, dynamic>>()}',
+        'Map<String, dynamic>',
+      );
+      expect(
+        '${rockBottomType<Map<dynamic, dynamic>>()}',
+        'Map<dynamic, dynamic>',
+      );
     });
     test('Plain nullable type', () {
       expect(rockBottomType<String?>().toString(), 'String?');
-      expect(rockBottomType<List?>().toString(), 'List<dynamic>?');
-      expect(rockBottomType<Map?>().toString(), 'Map<dynamic, dynamic>?');
+      expect(rockBottomType<List<dynamic>?>().toString(), 'List<dynamic>?');
+      expect(
+        rockBottomType<Map<dynamic, dynamic>?>().toString(),
+        'Map<dynamic, dynamic>?',
+      );
     });
     test('Nullable Type with generics', () {
       expect('${rockBottomType<List<String?>>()}', 'List<String?>');
-      expect('${rockBottomType<Map<String?, dynamic>?>()}',
-          'Map<String?, dynamic>?');
-      expect('${rockBottomType<Map?>()}', 'Map<dynamic, dynamic>?');
+      expect(
+        '${rockBottomType<Map<String?, dynamic>?>()}',
+        'Map<String?, dynamic>?',
+      );
+      expect(
+        '${rockBottomType<Map<dynamic, dynamic>?>()}',
+        'Map<dynamic, dynamic>?',
+      );
     });
   });
+
   group('RockBottom Instance', () {
     test('Plain type', () {
       expect(rockBottomType(String), String);
       expect(rockBottomType(''), String);
       expect(rockBottomType(List), List);
-      expect(rockBottomType([]), List);
-      var type = Map;
+      expect(rockBottomType(<dynamic>[]), List);
+      final type = Map;
       expect(rockBottomType(type), Map);
       expect(rockBottomType(type).toString(), 'Map<dynamic, dynamic>');
-      expect(rockBottomType({}), Map);
+      expect(rockBottomType(<dynamic, dynamic>{}), Map);
+      expect(rockBottomType<dynamic>(null), dynamic);
       expect(rockBottomType(null), Null);
     });
     test('Type with generics', () {
@@ -50,9 +65,9 @@ void main() {
       expect('${rockBottomType({true: 'm1', 1.0: 1})}', 'Map<Object, Object>');
     });
     test('Instances', () {
-      var instance = SubDateTime(2020);
+      final instance = SubDateTime(2020);
       expect(rockBottomType(instance), SubDateTime);
-      DateTime instance1 = SubDateTime(2020);
+      final DateTime instance1 = SubDateTime(2020);
       expect(rockBottomType(instance1), DateTime);
     });
   });
@@ -63,13 +78,11 @@ void main() {
       expect(instanceType(''), String);
       expect(instanceType(List), List);
       expect(identical(instanceType(List), List), isTrue);
-      // The List instance is a class with the same name as the abstract List
-      // Changed recently
-      expect(identical(instanceType([]), List), isTrue);
-      var type = Map;
+      expect(identical(instanceType(<dynamic>[]), List), isTrue);
+      final type = Map;
       expect(instanceType(type), Map);
       expect(instanceType(type).toString(), 'Map<dynamic, dynamic>');
-      expect('${instanceType({})}', '_Map<dynamic, dynamic>');
+      expect('${instanceType(<dynamic, dynamic>{})}', '_Map<dynamic, dynamic>');
       expect(identical(instanceType(SubDateTime(2020)), SubDateTime), isTrue);
     });
     test('Type with generics', () {
@@ -80,10 +93,22 @@ void main() {
       expect('${instanceType({true: 'm1', 1.0: 1})}', '_Map<Object, Object>');
     });
     test('Instances', () {
-      var instance = SubDateTime(2020);
+      final instance = SubDateTime(2020);
       expect(instanceType(instance), SubDateTime);
-      DateTime instance1 = SubDateTime(2020);
+      final DateTime instance1 = SubDateTime(2020);
       expect(instanceType(instance1), SubDateTime);
+    });
+  });
+
+  group('isNullable', () {
+    test('reports nullability for standard and edge-case types', () {
+      expect(isNullable<String>(), isFalse);
+      expect(isNullable<String?>(), isTrue);
+      expect(isNullable<Object>(), isFalse);
+      expect(isNullable<Object?>(), isTrue);
+      expect(isNullable<dynamic>(), isTrue);
+      expect(isNullable<Null>(), isTrue);
+      expect(isNullable<void>(), isTrue);
     });
   });
 }
