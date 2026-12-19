@@ -1,4 +1,4 @@
-import 'generic_error.dart';
+import 'application_error.dart';
 
 class TemplateError extends ApplicationError {
   TemplateError(super.originalErrorMessage,
