@@ -5,11 +5,11 @@ part of 'union_type.dart';
 abstract base class MultiUnionType<T1, T2, T3, T4, T5> extends UnionBase {
   /// Creates a [MultiUnionType] by matching [value] against [T1]–[T5].
   MultiUnionType(Object? value)
-    : valueOne = _assignValue<T1>(value),
-      valueTwo = _assignValue<T2>(value),
-      valueThree = _assignValue<T3>(value),
-      valueFour = _assignValue<T4>(value),
-      valueFive = _assignValue<T5>(value);
+      : valueOne = _assignValue<T1>(value),
+        valueTwo = _assignValue<T2>(value),
+        valueThree = _assignValue<T3>(value),
+        valueFour = _assignValue<T4>(value),
+        valueFive = _assignValue<T5>(value);
 
   /// The value if it matched [T1], otherwise `null`.
   final T1? valueOne;

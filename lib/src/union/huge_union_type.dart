@@ -6,15 +6,15 @@ abstract base class HugeUnionType<T1, T2, T3, T4, T5, T6, T7, T8, T9>
     extends UnionBase {
   /// Creates a [HugeUnionType] by matching [value] against [T1]–[T9].
   HugeUnionType(Object? value)
-    : valueOne = _assignValue<T1>(value),
-      valueTwo = _assignValue<T2>(value),
-      valueThree = _assignValue<T3>(value),
-      valueFour = _assignValue<T4>(value),
-      valueFive = _assignValue<T5>(value),
-      valueSix = _assignValue<T6>(value),
-      valueSeven = _assignValue<T7>(value),
-      valueEight = _assignValue<T8>(value),
-      valueNine = _assignValue<T9>(value);
+      : valueOne = _assignValue<T1>(value),
+        valueTwo = _assignValue<T2>(value),
+        valueThree = _assignValue<T3>(value),
+        valueFour = _assignValue<T4>(value),
+        valueFive = _assignValue<T5>(value),
+        valueSix = _assignValue<T6>(value),
+        valueSeven = _assignValue<T7>(value),
+        valueEight = _assignValue<T8>(value),
+        valueNine = _assignValue<T9>(value);
 
   /// The value if it matched [T1], otherwise `null`.
   final T1? valueOne;

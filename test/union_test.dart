@@ -18,19 +18,8 @@ final class _FiveUnion
   _FiveUnion(super.value);
 }
 
-final class _NineUnion
-    extends
-        HugeUnionType<
-          String,
-          int,
-          double,
-          bool,
-          List<int>,
-          Map<String, int>,
-          Set<String>,
-          DateTime,
-          Duration
-        > {
+final class _NineUnion extends HugeUnionType<String, int, double, bool,
+    List<int>, Map<String, int>, Set<String>, DateTime, Duration> {
   _NineUnion(super.value);
 }
 
@@ -86,18 +75,27 @@ void main() {
 
     test('when dispatches exhaustively', () {
       expect(
-        _StringOrInt('hi')
-            .when(one: (s) => 's:$s', two: (i) => 'i:$i', orElse: () => 'none'),
+        _StringOrInt('hi').when(
+          one: (s) => 's:$s',
+          two: (i) => 'i:$i',
+          orElse: () => 'none',
+        ),
         's:hi',
       );
       expect(
-        _StringOrInt(7)
-            .when(one: (s) => 's:$s', two: (i) => 'i:$i', orElse: () => 'none'),
+        _StringOrInt(7).when(
+          one: (s) => 's:$s',
+          two: (i) => 'i:$i',
+          orElse: () => 'none',
+        ),
         'i:7',
       );
       expect(
-        _StringOrInt(false)
-            .when(one: (s) => 's:$s', two: (i) => 'i:$i', orElse: () => 'none'),
+        _StringOrInt(false).when(
+          one: (s) => 's:$s',
+          two: (i) => 'i:$i',
+          orElse: () => 'none',
+        ),
         'none',
       );
     });

@@ -9,7 +9,7 @@ Import everything from `package:type_utils/type_utils.dart`, or import individua
 - `package:type_utils/builder.dart` — `Builder<T>`
 - `package:type_utils/implementer.dart` — `Implementer<T>`
 - `package:type_utils/type_detection.dart` — `instanceType`, `rockBottomType`, `isNullable`
-- `package:type_utils/error.dart` — `ApplicationError`, `TemplateError`
+- `package:type_utils/error.dart` — `ApplicationError`, `TemplateError`, `TemplateMessageCatalog`
 - `package:type_utils/union.dart` — `UnionBase`, `UnionType`, `MultiUnionType`, `HugeUnionType`
 
 ## Usage
@@ -76,11 +76,65 @@ const internalErr = ApplicationError(
   errorCode: 'ERR_404',
 );
 
+final appCatalog = TemplateMessageCatalog(
+  defaultLocale: 'en',
+  templates: {
+    'en': {'VALIDATION_MISSING': 'Missing field %1%'},
+    'it': {'VALIDATION_MISSING': 'Campo mancante: %1%'},
+  },
+);
+TemplateMessageCatalog.registerCatalog(null, appCatalog);
+
+final dbCatalog = TemplateMessageCatalog(
+  defaultLocale: 'en',
+  templates: {
+    'en': {'db-CONN': 'Database connection failed: %1%'},
+    'it': {'db-CONN': 'Connessione al database fallita: %1%'},
+  },
+);
+TemplateMessageCatalog.registerCatalog('db', dbCatalog);
+
 final templateErr = TemplateError(
-  'Missing field {0}',
+  'Missing field %1%',
   errorCode: 'VALIDATION_MISSING',
   values: ['email'],
 );
+final dbErr = TemplateError(
+  'Connection failed: %1%',
+  errorCode: 'CONN',
+  externalSource: 'db',
+  values: ['timeout'],
+);
+
+print(templateErr.formatMessage(locale: 'it')); // Campo mancante: email
+print(dbErr.formatMessage(locale: 'it')); // Connessione al database fallita: timeout
+```
+
+To register catalogs lazily from JSON strings managed inside your project (single multi-locale JSON or one JSON per locale, sync or async — e.g. Dart constants or Flutter `rootBundle.loadString`):
+
+```dart
+import 'package:type_utils/error.dart';
+
+const appErrorsJson = '''
+{
+  "en": {"VALIDATION_MISSING": "Missing field %1%"},
+  "it": {"VALIDATION_MISSING": "Campo mancante: %1%"}
+}
+''';
+
+TemplateMessageCatalog.registerLazyJson(
+  null,
+  () => appErrorsJson,
+  defaultLocale: 'en',
+);
+TemplateMessageCatalog.registerLazyJsonAsync(
+  'db',
+  () => loadDbErrorsJsonAsset(),
+  defaultLocale: 'en',
+);
+
+final err = TemplateError('Fallback', errorCode: 'CONN', externalSource: 'db');
+final message = await err.formatMessageAsync(locale: 'it');
 ```
 
 ### Union types
