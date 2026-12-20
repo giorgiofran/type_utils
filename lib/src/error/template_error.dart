@@ -5,8 +5,8 @@ import 'template_message_catalog.dart';
 /// optional unmodifiable interpolation [values].
 ///
 /// Equality is strictly symmetric across subclasses: two [TemplateError]
-/// instances are equal when they share the same `runtimeType` and
-/// [templateMessageCode].
+/// instances are equal when they share the same `runtimeType`,
+/// [externalSource] and [templateMessageCode].
 class TemplateError extends ApplicationError {
   /// Creates a [TemplateError].
   ///
@@ -21,22 +21,20 @@ class TemplateError extends ApplicationError {
     super.stackTrace,
     super.externalSource,
     String? templateMessageCode,
-    List<Object?>? values,
-  })  : templateMessageCode = templateMessageCode ??
-            (externalSource == null
-                ? (errorCode ?? originalErrorMessage)
-                : '$externalSource-${errorCode ?? originalErrorMessage}'),
-        values = values == null ? null : List<Object?>.unmodifiable(values);
+  }) : templateMessageCode =
+           templateMessageCode ??
+           (externalSource == null
+               ? (errorCode ?? originalErrorMessage)
+               : '$externalSource-${errorCode ?? originalErrorMessage}');
 
   /// Unique identifier for the message template, typically used as a lookup key
   /// for localization utilities such as [TemplateMessageCatalog].
   final String templateMessageCode;
 
-  /// Optional unmodifiable list of substitution values for the template.
-  ///
-  /// Values are matched with 1-based `%N%` placeholders (for example `%1%`
-  /// maps to `values[0]`).
-  final List<Object?>? values;
+  /// Template string to be formatted, initially set to `null` and resolved
+  /// via [formatMessage] or [formatMessageAsync].
+  String? _template;
+  String? get template => _template;
 
   /// Resolves the localized template for [templateMessageCode] and substitutes
   /// 1-based `%N%` placeholders using [values].
@@ -55,15 +53,23 @@ class TemplateError extends ApplicationError {
   /// asynchronous lazy loader. Throws an [ArgumentError] if a placeholder index
   /// is invalid (such as `%0%`) or exceeds the number of items available in
   /// [values].
+  /// Optional unmodifiable list of substitution values for the template.
+  ///
+  /// Values are matched with 1-based `%N%` placeholders (for example `%1%`
+  /// maps to `values[0]`).
   String formatMessage({
     String? locale,
     TemplateMessageCatalog? catalog,
+    List<Object?>? values,
   }) {
-    final activeCatalog =
-        catalog ?? TemplateMessageCatalog.catalogFor(externalSource);
-    final template =
-        activeCatalog?.lookup(templateMessageCode, locale: locale) ??
-            originalErrorMessage;
+    final String template =
+        _template ??
+        (catalog ?? TemplateMessageCatalog.catalogFor(externalSource))?.lookup(
+          templateMessageCode,
+          locale: locale,
+        ) ??
+        originalErrorMessage;
+
     return TemplateMessageCatalog.formatTemplate(template, values);
   }
 
@@ -72,12 +78,15 @@ class TemplateError extends ApplicationError {
   Future<String> formatMessageAsync({
     String? locale,
     TemplateMessageCatalog? catalog,
+    List<Object?>? values,
   }) async {
-    final activeCatalog =
-        catalog ?? await TemplateMessageCatalog.catalogForAsync(externalSource);
-    final template =
-        activeCatalog?.lookup(templateMessageCode, locale: locale) ??
-            originalErrorMessage;
+    final String template =
+        _template ??
+        (catalog ??
+                (await TemplateMessageCatalog.catalogForAsync(externalSource)))
+            ?.lookup(templateMessageCode, locale: locale) ??
+        originalErrorMessage;
+
     return TemplateMessageCatalog.formatTemplate(template, values);
   }
 
@@ -86,15 +95,16 @@ class TemplateError extends ApplicationError {
     if (identical(this, other)) return true;
     return other is TemplateError &&
         runtimeType == other.runtimeType &&
+        externalSource == other.externalSource &&
         templateMessageCode == other.templateMessageCode;
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, templateMessageCode);
+  int get hashCode =>
+      Object.hash(runtimeType, externalSource, templateMessageCode);
 
   @override
   String toString() =>
       '$runtimeType(templateCode: $templateMessageCode, code: $errorCode, '
-      'source: $externalSource, message: $originalErrorMessage, '
-      'values: $values)';
+      'source: $externalSource, message: $originalErrorMessage)';
 }

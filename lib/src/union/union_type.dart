@@ -39,8 +39,8 @@ abstract base class UnionBase {
 abstract base class UnionType<T1, T2> extends UnionBase {
   /// Creates a [UnionType] by matching [value] against [T1] and [T2].
   UnionType(Object? value)
-      : valueOne = _assignValue<T1>(value),
-        valueTwo = _assignValue<T2>(value);
+    : valueOne = _assignValue<T1>(value),
+      valueTwo = _assignValue<T2>(value);
 
   /// The value if it matched [T1], otherwise `null`.
   final T1? valueOne;

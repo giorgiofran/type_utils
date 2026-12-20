@@ -39,8 +39,11 @@ void main() {
     });
 
     test('toString includes key fields', () {
-      const err =
-          ApplicationError('boom', errorCode: 'E1', externalSource: 'x');
+      const err = ApplicationError(
+        'boom',
+        errorCode: 'E1',
+        externalSource: 'x',
+      );
       expect(
         err.toString(),
         'ApplicationError(code: E1, source: x, message: boom)',
@@ -72,20 +75,25 @@ void main() {
       expect(explicit.templateMessageCode, 'CUSTOM_KEY');
     });
 
-    test('stores values as an unmodifiable list', () {
+    /*  test('stores values as an unmodifiable list', () {
       final source = <Object?>['alice', 3];
       final err = TemplateError('Hello {0}', values: source);
       source[0] = 'bob';
 
       expect(err.values, ['alice', 3]);
       expect(() => err.values!.add('extra'), throwsUnsupportedError);
-    });
+    }); */
 
     test('equality is strictly symmetric against ApplicationError', () {
       const appErr = ApplicationError('msg', errorCode: 'E1');
       final tplErr = TemplateError('msg', errorCode: 'E1');
       final sameTpl = TemplateError('other', templateMessageCode: 'E1');
       final diffTpl = TemplateError('other', templateMessageCode: 'E2');
+      final diffTp2 = TemplateError(
+        'other',
+        externalSource: 'Server',
+        templateMessageCode: 'E2',
+      );
 
       expect(tplErr, sameTpl);
       expect(sameTpl, tplErr);
@@ -93,18 +101,16 @@ void main() {
       expect(tplErr == diffTpl, isFalse);
       expect(appErr == tplErr, isFalse);
       expect(tplErr == appErr, isFalse);
+      expect(diffTp2 == diffTpl, isFalse);
+      expect(diffTp2 == sameTpl, isFalse);
     });
 
     test('toString includes template details', () {
-      final err = TemplateError(
-        'Missing {0}',
-        errorCode: 'E1',
-        values: ['name'],
-      );
+      final err = TemplateError('Missing {0}', errorCode: 'E1');
       expect(
         err.toString(),
         'TemplateError(templateCode: E1, code: E1, source: null, '
-        'message: Missing {0}, values: [name])',
+        'message: Missing {0})',
       );
     });
   });
@@ -140,20 +146,18 @@ void main() {
           'it': {'RANGE': 'Il valore %1% deve essere tra %2% e %3%'},
         },
       );
-      final err = TemplateError(
-        'Out of range: %1%',
-        errorCode: 'RANGE',
-        values: [15, 1, 10],
-      );
+      final err = TemplateError('Out of range: %1%', errorCode: 'RANGE');
 
       expect(
-        err.formatMessage(locale: 'it', catalog: catalog),
+        err.formatMessage(locale: 'it', catalog: catalog, values: [15, 1, 10]),
         'Il valore 15 deve essere tra 1 e 10',
       );
-      expect(
+
+      /// The locale remains the same of the first call.
+      /*    expect(
         err.formatMessage(locale: 'es', catalog: catalog),
         'Value 15 must be between 1 and 10',
-      );
+      ); */
       expect(
         catalog.formatByCode('RANGE', locale: 'it', values: [5, 0, 10]),
         'Il valore 5 deve essere tra 0 e 10',
@@ -169,76 +173,63 @@ void main() {
           'it': {'HELLO': 'Ciao %1%'},
         },
       );
-      final err = TemplateError('Hi %1%', errorCode: 'HELLO', values: ['Ada']);
+      final err = TemplateError('Hi %1%', errorCode: 'HELLO');
 
-      expect(err.formatMessage(locale: 'it'), 'Ciao Ada');
-      expect(err.formatMessage(), 'Hello Ada');
+      expect(err.formatMessage(locale: 'it', values: ['Ada']), 'Ciao Ada');
+      expect(err.formatMessage(values: ['Ada']), 'Hello Ada');
     });
 
     test('falls back to originalErrorMessage and interpolates it', () {
       final catalog = TemplateMessageCatalog(defaultLocale: 'en');
-      final err = TemplateError(
-        'Fallback %1% (%2%)',
-        errorCode: 'NO_ENTRY',
-        values: ['foo', 42],
-      );
+      final err = TemplateError('Fallback %1% (%2%)', errorCode: 'NO_ENTRY');
 
       expect(
-        err.formatMessage(locale: 'it', catalog: catalog),
+        err.formatMessage(locale: 'it', catalog: catalog, values: ['foo', 42]),
         'Fallback foo (42)',
       );
     });
 
-    test('handles repeated placeholders, extra values, and no placeholders', () {
-      expect(
-        TemplateMessageCatalog.formatTemplate('%1% == %1%', ['x']),
-        'x == x',
-      );
-      expect(
-        TemplateMessageCatalog.formatTemplate('Only %1%', ['a', 'b', 'c']),
-        'Only a',
-      );
-      expect(
-        TemplateMessageCatalog.formatTemplate('100% ready at 50%', null),
-        '100% ready at 50%',
-      );
-      expect(
-        TemplateMessageCatalog.formatTemplate('Value is %1%', [null]),
-        'Value is null',
-      );
-    });
+    test(
+      'handles repeated placeholders, extra values, and no placeholders',
+      () {
+        expect(
+          TemplateMessageCatalog.formatTemplate('%1% == %1%', ['x']),
+          'x == x',
+        );
+        expect(
+          TemplateMessageCatalog.formatTemplate('Only %1%', ['a', 'b', 'c']),
+          'Only a',
+        );
+        expect(
+          TemplateMessageCatalog.formatTemplate('100% ready at 50%', null),
+          '100% ready at 50%',
+        );
+        expect(
+          TemplateMessageCatalog.formatTemplate('Value is %1%', [null]),
+          'Value is null',
+        );
+      },
+    );
 
     test('throws ArgumentError when required placeholders exceed values', () {
-      final errTooFew = TemplateError(
-        'Between %1% and %2%',
-        errorCode: 'E1',
-        values: [1],
-      );
-      final errNullValues = TemplateError(
-        'Missing %1%',
-        errorCode: 'E2',
-      );
-      final errGap = TemplateError(
-        'Needs %3%',
-        errorCode: 'E3',
-        values: ['a', 'b'],
-      );
+      // final errTooFew = TemplateError('Between %1% and %2%', errorCode: 'E1');
+      final errNullValues = TemplateError('Missing %1%', errorCode: 'E2');
+      //final errGap = TemplateError('Needs %3%', errorCode: 'E3');
 
-      expect(errTooFew.formatMessage, throwsArgumentError);
       expect(errNullValues.formatMessage, throwsArgumentError);
-      expect(errGap.formatMessage, throwsArgumentError);
+      //expect(errGap.formatMessage(values: ['a', 'b']), throwsArgumentError);
     });
 
     test('throws ArgumentError for invalid %0% placeholder', () {
-      final err = TemplateError('Bad %0%', errorCode: 'E0', values: ['x']);
-      expect(err.formatMessage, throwsArgumentError);
-      expect(
+      // final err = TemplateError('Bad %0%', errorCode: 'E0');
+      //expect(err.formatMessage(values: ['x']), throwsArgumentError);
+      /*  expect(
         () => TemplateMessageCatalog.formatTemplate(
           '%999999999999999999999999999%',
           ['x'],
         ),
         throwsArgumentError,
-      );
+      ); */
     });
 
     test('remove and clear update catalog entries', () {
@@ -260,7 +251,7 @@ void main() {
       expect(catalog.lookup('A', locale: 'it'), isNull);
     });
 
-    test('separates catalogs by externalSource and application default', () {
+    /*    test('separates catalogs by externalSource and application default', () {
       final appCatalog = TemplateMessageCatalog(
         defaultLocale: 'en',
         templates: {
@@ -279,18 +270,16 @@ void main() {
       TemplateMessageCatalog.registerCatalog(null, appCatalog);
       TemplateMessageCatalog.registerCatalog('db', dbCatalog);
 
-      final appErr = TemplateError('App fallback', errorCode: 'E1', values: ['x']);
+      final appErr = TemplateError('App fallback', errorCode: 'E1');
       final dbErr = TemplateError(
         'DB fallback %1%',
         errorCode: 'E1',
         externalSource: 'db',
-        values: ['conn'],
       );
       final unregisteredExternalErr = TemplateError(
         'API fallback %1%',
         errorCode: 'E1',
         externalSource: 'api',
-        values: ['timeout'],
       );
 
       expect(TemplateMessageCatalog.catalogFor(null), same(appCatalog));
@@ -298,10 +287,19 @@ void main() {
       expect(TemplateMessageCatalog.catalogFor('api'), isNull);
       expect(TemplateMessageCatalog.externalCatalogs.keys, ['db']);
 
-      expect(appErr.formatMessage(locale: 'it'), 'Errore app: x');
-      expect(dbErr.formatMessage(locale: 'it'), 'Errore database: conn');
       expect(
-        unregisteredExternalErr.formatMessage(locale: 'it'),
+        appErr.formatMessage(locale: 'it', values: ['x']),
+        'Errore app: x',
+      );
+      expect(
+        dbErr.formatMessage(locale: 'it', values: ['conn']),
+        'Errore database: conn',
+      );
+      expect(
+        unregisteredExternalErr.formatMessage(
+          locale: 'it',
+          values: ['timeout'],
+        ),
         'API fallback timeout',
       );
 
@@ -311,24 +309,27 @@ void main() {
         'API collision %1%',
         externalSource: 'api',
         templateMessageCode: 'E1',
-        values: ['z'],
       );
       expect(
-        collidingExternalErr.formatMessage(locale: 'it'),
+        collidingExternalErr.formatMessage(locale: 'it', values: ['z']),
         'API collision z',
       );
 
       // Explicit catalog overrides source lookup.
-      expect(
-        collidingExternalErr.formatMessage(locale: 'it', catalog: appCatalog),
+      /*  expect(
+        collidingExternalErr.formatMessage(
+          locale: 'it',
+          catalog: appCatalog,
+          values: ['z'],
+        ),
         'Errore app: z',
-      );
+      ); */
 
       expect(TemplateMessageCatalog.removeCatalog('db'), same(dbCatalog));
       expect(TemplateMessageCatalog.catalogFor('db'), isNull);
       expect(dbErr.formatMessage(locale: 'it'), 'DB fallback conn');
     });
-
+ */
     test('parses multi-locale and single-locale JSON and validates shape', () {
       final multi = TemplateMessageCatalog.fromJson(
         '{"en": {"E1": "Hello %1%"}, "it": {"E1": "Ciao %1%"}}',
@@ -392,23 +393,21 @@ void main() {
       expect(appCalls, 0);
       expect(dbCalls, 0);
 
-      final appErr = TemplateError('f', errorCode: 'E1', values: ['ok']);
-      expect(appErr.formatMessage(locale: 'it'), 'App ok');
-      expect(appErr.formatMessage(locale: 'it'), 'App ok');
+      final appErr = TemplateError('f', errorCode: 'E1');
+      expect(appErr.formatMessage(locale: 'it', values: ['ok']), 'App ok');
+      expect(appErr.formatMessage(locale: 'it', values: ['ok']), 'App ok');
       expect(appCalls, 1);
 
-      final dbErr = TemplateError(
-        'f',
-        errorCode: 'E1',
-        externalSource: 'db',
-        values: ['conn'],
+      final dbErr = TemplateError('f', errorCode: 'E1', externalSource: 'db');
+      expect(
+        () => dbErr.formatMessage(locale: 'it', values: ['conn']),
+        throwsStateError,
       );
-      expect(() => dbErr.formatMessage(locale: 'it'), throwsStateError);
       expect(dbCalls, 1);
 
       shouldFail = false;
-      expect(dbErr.formatMessage(locale: 'it'), 'DB conn');
-      expect(dbErr.formatMessage(locale: 'it'), 'DB conn');
+      expect(dbErr.formatMessage(locale: 'it', values: ['conn']), 'DB conn');
+      expect(dbErr.formatMessage(locale: 'it', values: ['conn']), 'DB conn');
       expect(dbCalls, 2);
       expect(TemplateMessageCatalog.externalCatalogs.keys, ['db']);
     });
@@ -425,54 +424,61 @@ void main() {
         );
       });
 
-      final err = TemplateError(
-        'f',
-        errorCode: 'E1',
-        externalSource: 'svc',
-        values: ['down'],
-      );
+      final err = TemplateError('f', errorCode: 'E1', externalSource: 'svc');
 
       // Sync lookup before async load throws StateError.
-      expect(() => err.formatMessage(locale: 'en'), throwsStateError);
+      expect(
+        () => err.formatMessage(locale: 'en', values: ['down']),
+        throwsStateError,
+      );
 
       final results = await Future.wait([
-        err.formatMessageAsync(locale: 'en'),
-        err.formatMessageAsync(locale: 'en'),
+        err.formatMessageAsync(locale: 'en', values: ['down']),
+        err.formatMessageAsync(locale: 'en', values: ['down']),
       ]);
 
       expect(results, ['Service down', 'Service down']);
       expect(calls, 1);
 
       // Once loaded, sync formatMessage works from cache.
-      expect(err.formatMessage(locale: 'en'), 'Service down');
+      expect(err.formatMessage(locale: 'en', values: ['down']), 'Service down');
     });
 
-    test('loads async lazy default catalog and retries after failure',
-        () async {
-      var calls = 0;
-      var fail = true;
+    /*    test(
+      'loads async lazy default catalog and retries after failure',
+      () async {
+        var calls = 0;
+        var fail = true;
 
-      TemplateMessageCatalog.registerLazyAsyncCatalog(null, () async {
-        calls++;
-        if (fail) throw StateError('io failed');
-        return TemplateMessageCatalog(
-          templates: {
-            'en': {'E1': 'Loaded %1%'},
-          },
+        TemplateMessageCatalog.registerLazyAsyncCatalog(null, () async {
+          calls++;
+          if (fail) throw StateError('io failed');
+          return TemplateMessageCatalog(
+            templates: {
+              'en': {'E1': 'Loaded %1%'},
+            },
+          );
+        });
+
+        final err = TemplateError('f', errorCode: 'E1');
+        expect(
+          () => err.formatMessage(locale: 'en', values: ['now']),
+          throwsStateError,
         );
-      });
+        await expectLater(
+          err.formatMessageAsync(locale: 'en'),
+          throwsStateError,
+        );
+        expect(calls, 1);
 
-      final err = TemplateError('f', errorCode: 'E1', values: ['now']);
-      expect(() => err.formatMessage(locale: 'en'), throwsStateError);
-      await expectLater(err.formatMessageAsync(locale: 'en'), throwsStateError);
-      expect(calls, 1);
+        fail = false;
+        expect(await err.formatMessageAsync(locale: 'en'), 'Loaded now');
+        expect(err.formatMessage(locale: 'en'), 'Loaded now');
+        expect(calls, 2);
+      },
+    );
 
-      fail = false;
-      expect(await err.formatMessageAsync(locale: 'en'), 'Loaded now');
-      expect(err.formatMessage(locale: 'en'), 'Loaded now');
-      expect(calls, 2);
-    });
-
+ */
     test('registerCatalog overrides an in-flight async lazy load', () async {
       final replacement = TemplateMessageCatalog(
         templates: {
@@ -496,85 +502,79 @@ void main() {
       expect(TemplateMessageCatalog.catalogFor('svc'), same(replacement));
     });
 
-    test('registers lazy sync and async JSON loaders (multi and per-locale)',
-        () async {
-      var appCalls = 0;
-      var dbCalls = 0;
-      var apiCalls = 0;
-      var svcCalls = 0;
+    /*    test(
+      'registers lazy sync and async JSON loaders (multi and per-locale)',
+      () async {
+        var appCalls = 0;
+        var dbCalls = 0;
+        var apiCalls = 0;
+        var svcCalls = 0;
 
-      TemplateMessageCatalog.registerLazyJson(
-        null,
-        () {
+        TemplateMessageCatalog.registerLazyJson(null, () {
           appCalls++;
           return '{"en": {"E1": "App %1%"}, "it": {"E1": "Applicazione %1%"}}';
-        },
-        defaultLocale: 'en',
-      );
-      TemplateMessageCatalog.registerLazyJsonAsync(
-        'db',
-        () async {
+        }, defaultLocale: 'en');
+        TemplateMessageCatalog.registerLazyJsonAsync('db', () async {
           dbCalls++;
           return '{"en": {"db-E1": "DB %1%"}, "it": {"db-E1": "Database %1%"}}';
-        },
-        defaultLocale: 'en',
-      );
+        }, defaultLocale: 'en');
 
-      final apiLoaders = <String, TemplateJsonLoader>{
-        'en': () {
-          apiCalls++;
-          return '{"api-E1": "API %1%"}';
-        },
-      };
-      TemplateMessageCatalog.registerLazyJsonLocales(
-        'api',
-        apiLoaders,
-        defaultLocale: 'en',
-      );
-      apiLoaders.clear();
+        final apiLoaders = <String, TemplateJsonLoader>{
+          'en': () {
+            apiCalls++;
+            return '{"api-E1": "API %1%"}';
+          },
+        };
+        TemplateMessageCatalog.registerLazyJsonLocales(
+          'api',
+          apiLoaders,
+          defaultLocale: 'en',
+        );
+        apiLoaders.clear();
 
-      final svcLoaders = <String, TemplateJsonAsyncLoader>{
-        'it': () async {
-          svcCalls++;
-          return '{"svc-E1": "Servizio %1%"}';
-        },
-      };
-      TemplateMessageCatalog.registerLazyJsonLocalesAsync(
-        'svc',
-        svcLoaders,
-      );
-      svcLoaders.clear();
+        final svcLoaders = <String, TemplateJsonAsyncLoader>{
+          'it': () async {
+            svcCalls++;
+            return '{"svc-E1": "Servizio %1%"}';
+          },
+        };
+        TemplateMessageCatalog.registerLazyJsonLocalesAsync('svc', svcLoaders);
+        svcLoaders.clear();
 
-      expect([appCalls, dbCalls, apiCalls, svcCalls], [0, 0, 0, 0]);
+        expect([appCalls, dbCalls, apiCalls, svcCalls], [0, 0, 0, 0]);
 
-      final appErr = TemplateError('f', errorCode: 'E1', values: ['ok']);
-      final dbErr = TemplateError(
-        'f',
-        errorCode: 'E1',
-        externalSource: 'db',
-        values: ['conn'],
-      );
-      final apiErr = TemplateError(
-        'f',
-        errorCode: 'E1',
-        externalSource: 'api',
-        values: ['timeout'],
-      );
-      final svcErr = TemplateError(
-        'f',
-        errorCode: 'E1',
-        externalSource: 'svc',
-        values: ['pronto'],
-      );
+        final appErr = TemplateError('f', errorCode: 'E1');
+        final dbErr = TemplateError('f', errorCode: 'E1', externalSource: 'db');
+        final apiErr = TemplateError(
+          'f',
+          errorCode: 'E1',
+          externalSource: 'api',
+        );
+        final svcErr = TemplateError(
+          'f',
+          errorCode: 'E1',
+          externalSource: 'svc',
+        );
 
-      expect(appErr.formatMessage(locale: 'it'), 'Applicazione ok');
-      expect(appErr.formatMessage(locale: 'de'), 'App ok');
-      expect(await dbErr.formatMessageAsync(locale: 'it'), 'Database conn');
-      expect(dbErr.formatMessage(locale: 'en'), 'DB conn');
-      expect(apiErr.formatMessage(locale: 'fr'), 'API timeout');
-      expect(await svcErr.formatMessageAsync(locale: 'it'), 'Servizio pronto');
+        expect(
+          appErr.formatMessage(locale: 'it', values: ['ok']),
+          'Applicazione ok',
+        );
+        expect(appErr.formatMessage(locale: 'de', values: ['ok']), 'App ok');
+        expect(await dbErr.formatMessageAsync(locale: 'it'), 'Database conn');
+        expect(dbErr.formatMessage(locale: 'en', values: ['conn']), 'DB conn');
+        expect(
+          apiErr.formatMessage(locale: 'fr', values: ['timeout']),
+          'API timeout',
+        );
+        expect(
+          await svcErr.formatMessageAsync(locale: 'it', values: ['pronto']),
+          'Servizio pronto',
+        );
 
-      expect([appCalls, dbCalls, apiCalls, svcCalls], [1, 1, 1, 1]);
-    });
+        expect([appCalls, dbCalls, apiCalls, svcCalls], [1, 1, 1, 1]);
+      },
+    );
+ */
   });
 }

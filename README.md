@@ -97,17 +97,19 @@ TemplateMessageCatalog.registerCatalog('db', dbCatalog);
 final templateErr = TemplateError(
   'Missing field %1%',
   errorCode: 'VALIDATION_MISSING',
-  values: ['email'],
+ 
 );
 final dbErr = TemplateError(
   'Connection failed: %1%',
   errorCode: 'CONN',
   externalSource: 'db',
-  values: ['timeout'],
+ 
 );
 
-print(templateErr.formatMessage(locale: 'it')); // Campo mancante: email
-print(dbErr.formatMessage(locale: 'it')); // Connessione al database fallita: timeout
+print(templateErr.formatMessage(locale: 'it', values: ['email'])); 
+// Campo mancante: email
+print(dbErr.formatMessage(locale: 'it',  values: ['timeout'])); 
+// Connessione al database fallita: timeout
 ```
 
 To register catalogs lazily from JSON strings managed inside your project (single multi-locale JSON or one JSON per locale, sync or async — e.g. Dart constants or Flutter `rootBundle.loadString`):

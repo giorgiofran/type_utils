@@ -223,8 +223,9 @@ class TemplateMessageCatalog {
     Map<String, TemplateJsonLoader> loadersByLocale, {
     String? defaultLocale,
   }) {
-    final snapshot =
-        Map<String, TemplateJsonLoader>.unmodifiable(loadersByLocale);
+    final snapshot = Map<String, TemplateJsonLoader>.unmodifiable(
+      loadersByLocale,
+    );
     registerLazyCatalog(source, () {
       final catalog = TemplateMessageCatalog(defaultLocale: defaultLocale);
       for (final entry in snapshot.entries) {
@@ -241,8 +242,9 @@ class TemplateMessageCatalog {
     Map<String, TemplateJsonAsyncLoader> loadersByLocale, {
     String? defaultLocale,
   }) {
-    final snapshot =
-        Map<String, TemplateJsonAsyncLoader>.unmodifiable(loadersByLocale);
+    final snapshot = Map<String, TemplateJsonAsyncLoader>.unmodifiable(
+      loadersByLocale,
+    );
     registerLazyAsyncCatalog(source, () async {
       final catalog = TemplateMessageCatalog(defaultLocale: defaultLocale);
       for (final entry in snapshot.entries) {
@@ -538,10 +540,7 @@ class TemplateMessageCatalog {
   /// Throws an [ArgumentError] if any placeholder index is less than `1`,
   /// cannot be parsed as an integer, or is greater than the number of items
   /// available in [values].
-  static String formatTemplate(
-    String template, [
-    List<Object?>? values,
-  ]) {
+  static String formatTemplate(String template, [List<Object?>? values]) {
     final matches = _placeholderPattern.allMatches(template).toList();
     if (matches.isEmpty) return template;
 
